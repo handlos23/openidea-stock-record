@@ -1,0 +1,48 @@
+id = "handlos23.stock-record"
+name = "Stock Record"
+version = "1.0.0"
+description = """Stock Record is a lightweight A-share and Hong Kong stock watchlist and portfolio tracker for OpenIDEA. View quotes, record position costs, and receive price alerts without leaving the IDE.
+
+- View current price, change, high/low, turnover rate, volume ratio, and average price
+- Refresh every 10 seconds during trading hours and stop automatic requests outside them
+- Calculate unrealized profit/loss and return automatically
+- Use native price alerts, adjustable column widths, and sorting
+- Choose English, Chinese, or Pinyin display while preserving stored stock names
+- Highlight held positions with a distinct row background
+- Store stock records and settings locally"""
+authors = ["handlos23"]
+license = "MIT"
+change-notes = """### 1.0.0
+
+- Initial Stock Record release.
+- Track A-share and Hong Kong stock quotes, watchlists, and position P/L.
+- Refresh every 10 seconds during trading hours.
+- Includes price alerts, adjustable tables, English/Chinese/Pinyin display, and held-position highlighting."""
+categories = ["tools"]
+icon = "icon.svg"
+engines.openidea = "^1.4"
+wasm = "dist/plugin.wasm"
+activation = ["on-view:stock-record", "on-command:*"]
+
+[capabilities]
+required = ["storage", "net:qt.gtimg.cn"]
+
+[[contributes.views]]
+id = "stock-record"
+title = "Stock Record"
+icon = "icon.svg"
+location = "right"
+
+[[contributes.commands]]
+id = "open"
+title = "Stock Record: Open"
+category = "Stock Record"
+
+[[contributes.commands]]
+id = "refresh"
+title = "Stock Record: Refresh Quotes"
+category = "Stock Record"
+
+[[contributes.menus]]
+menu = "tools"
+command = "open"
