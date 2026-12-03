@@ -24,6 +24,23 @@ const WECHAT_KEY: &str = "wechat.v1";
 // Keep the implementation for a future release without sending hidden alerts.
 const WECHAT_FEATURE_ENABLED: bool = false;
 const QUOTES_URL: &str = "https://qt.gtimg.cn/q=";
+const KLINE_URL: &str = "https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?param=";
+const MINUTE_KLINE_URL: &str = "https://ifzq.gtimg.cn/appstock/app/kline/mkline?param=";
+const FIVE_DAY_URL: &str = "https://web.ifzq.gtimg.cn/appstock/app/day/query?code=";
+const KLINE_POINTS: usize = 120;
+const FIVE_DAY_SESSIONS: usize = 5;
+const MARKET_INDICES: &[(&str, &str, &str)] = &[
+    ("sh000001", "上证指数", "a"),
+    ("sz399001", "深证成指", "a"),
+    ("sz399006", "创业板指", "a"),
+    ("sh000300", "沪深300", "a"),
+    ("sh000016", "上证50", "a"),
+    ("sh000688", "科创50", "a"),
+    ("bj899050", "北证50", "a"),
+    ("hkHSI", "恒生指数", "hk"),
+    ("hkHSCEI", "恒生中国企业指数", "hk"),
+    ("hkHSTECH", "恒生科技指数", "hk"),
+];
 const WECHAT_TOKEN_URL: &str = "https://api.weixin.qq.com/cgi-bin/token?grant_type=client_credential";
 const WECHAT_SEND_URL: &str = "https://api.weixin.qq.com/cgi-bin/message/template/send?access_token=";
 const MAX_STOCKS: usize = 100;
@@ -104,6 +121,79 @@ pub struct Quote {
     pub time: String,
 }
 
+#[derive(Clone, Debug, Default, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct MarketQuote {
+    pub code: String,
+    pub name: String,
+    pub market: String,
+    pub available: bool,
+    pub current_price: f64,
+    pub change: f64,
+    pub change_percent: f64,
+    pub high: f64,
+    pub low: f64,
+    pub updated_at: String,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct KlinePoint {
+    pub date: String,
+    pub open: f64,
+    pub close: f64,
+    pub high: f64,
+    pub low: f64,
+    pub volume: f64,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum KlinePeriod {
+    Minute,
+    Day,
+    Week,
+    Month,
+    FiveDay,
+}
+
+impl KlinePeriod {
+    fn parse(value: &str) -> Result<Self, Error> {
+        match value {
+            "m1" => Ok(Self::Minute),
+            "day" => Ok(Self::Day),
+            "week" => Ok(Self::Week),
+            "month" => Ok(Self::Month),
+            "5day" => Ok(Self::FiveDay),
+            _ => Err(invalid("K 线周期不正确")),
+        }
+    }
+
+    fn as_str(self) -> &'static str {
+        match self {
+            Self::Minute => "m1",
+            Self::Day => "day",
+            Self::Week => "week",
+            Self::Month => "month",
+            Self::FiveDay => "5day",
+        }
+    }
+
+    fn record_keys(self) -> &'static [&'static str] {
+        match self {
+            Self::Minute => &["m1"],
+            Self::Day => &["qfqday", "day"],
+            Self::Week => &["qfqweek", "week"],
+            Self::Month => &["qfqmonth", "month"],
+            // Five-day trends use a separate minute-series endpoint.
+            Self::FiveDay => &[],
+        }
+    }
+
+    fn fetch_count(self) -> usize {
+        KLINE_POINTS
+    }
+}
+
 #[derive(Default)]
 pub struct StockRecord;
 
@@ -169,6 +259,15 @@ fn display_text(text: &str, language: &str) -> String {
         "删除成功" => "Stock deleted.",
         "设置已保存" => "Settings saved.",
         "行情已刷新" => "Quotes refreshed.",
+        "K 线服务返回了无法识别的数据" => "The K-line service returned an unrecognized response.",
+        "K 线服务返回错误" => "The K-line service returned an error.",
+        "未获取到 K 线数据" => "No K-line data returned.",
+        "5 日图服务返回了无法识别的数据" => "The five-day trend service returned an unrecognized response.",
+        "5 日图服务返回错误" => "The five-day trend service returned an error.",
+        "未获取到 5 日图数据" => "No five-day trend data returned.",
+        "缺少 K 线请求 ID" => "Missing K-line request ID.",
+        "K 线周期不正确" => "Invalid K-line period.",
+        "分钟 K 线暂不支持港股" => "1-minute candlesticks are not currently available for Hong Kong stocks.",
         "微信配置已保存" => "WeChat settings saved.",
         "微信测试消息已发送" => "WeChat test message sent.",
         "微信提醒发送失败" => "WeChat alert delivery failed.",
@@ -221,6 +320,12 @@ fn display_dynamic_text(text: &str) -> String {
         if let Some(codes) = rest.strip_suffix(" 的行情") {
             return format!("No quotes returned for {codes}.");
         }
+    }
+    if let Some(status) = text.strip_prefix("K 线服务返回 HTTP ") {
+        return format!("K-line service returned HTTP {status}");
+    }
+    if let Some(status) = text.strip_prefix("5 日图服务返回 HTTP ") {
+        return format!("Five-day trend service returned HTTP {status}");
     }
     if let Some(detail) = text.strip_prefix("微信提醒发送失败：") {
         return format!("WeChat alert delivery failed: {}", display_text(detail, "en"));
@@ -603,6 +708,13 @@ pub fn fetch_quotes(stocks: &[Stock]) -> Result<HashMap<String, Quote>, Error> {
     let mut codes: Vec<String> = stocks.iter().map(|s| s.code.clone()).collect();
     codes.sort();
     codes.dedup();
+    fetch_quote_codes(&codes)
+}
+
+fn fetch_quote_codes(codes: &[String]) -> Result<HashMap<String, Quote>, Error> {
+    if codes.is_empty() {
+        return Ok(HashMap::new());
+    }
     let mut request = HttpRequest::get(&format!("{QUOTES_URL}{}", codes.join(",")))
         .header("Referer", "https://gu.qq.com/");
     request.timeout_ms = Some(4_000);
@@ -614,6 +726,157 @@ pub fn fetch_quotes(stocks: &[Stock]) -> Result<HashMap<String, Quote>, Error> {
     // Chinese stock names instead of replacing them with U+FFFD.
     let (text, _, _) = GBK.decode(&response.body);
     Ok(parse_quotes(&text))
+}
+
+fn fetch_market_quotes() -> Result<Vec<MarketQuote>, Error> {
+    let codes: Vec<String> = MARKET_INDICES.iter().map(|(code, _, _)| (*code).to_owned()).collect();
+    let quotes = fetch_quote_codes(&codes)?;
+    Ok(MARKET_INDICES.iter().map(|(code, name, market)| {
+        let normalized = code.to_ascii_lowercase();
+        let mut result = MarketQuote {
+            code: normalized.clone(),
+            name: (*name).to_owned(),
+            market: (*market).to_owned(),
+            ..MarketQuote::default()
+        };
+        if let Some(quote) = quotes.get(&normalized) {
+            result.available = true;
+            result.current_price = quote.now;
+            result.change = quote.change;
+            result.change_percent = quote.change_percent;
+            result.high = quote.high;
+            result.low = quote.low;
+            result.updated_at = quote.time.clone();
+        }
+        result
+    }).collect())
+}
+
+fn parse_five_day(response: &str, code: &str) -> Result<Vec<KlinePoint>, Error> {
+    let root: Value = serde_json::from_str(response).map_err(|_| invalid("5 日图服务返回了无法识别的数据"))?;
+    if root.get("code").and_then(Value::as_i64).unwrap_or(-1) != 0 {
+        return Err(Error::Failed("5 日图服务返回错误".into()));
+    }
+    let stock_data = root.get("data").and_then(|data| data.get(code)).ok_or_else(|| invalid("未获取到 5 日图数据"))?;
+    let days = stock_data.get("data").and_then(Value::as_array).filter(|days| !days.is_empty())
+        .ok_or_else(|| invalid("未获取到 5 日图数据"))?;
+    let mut sessions: Vec<Vec<KlinePoint>> = Vec::new();
+    // The service returns sessions newest first. Keep the latest five sessions
+    // that contain prices, then emit them oldest -> newest for the chart.
+    for day in days {
+        let Some(date) = day.get("date").and_then(Value::as_str) else { continue };
+        if date.len() != 8 || !date.bytes().all(|byte| byte.is_ascii_digit()) {
+            continue;
+        }
+        let Some(records) = day.get("data").and_then(Value::as_array) else { continue };
+        let mut points = Vec::new();
+        // The third field is cumulative session volume, so convert it to a
+        // per-minute delta for the generic point representation.
+        let mut previous_volume = 0.0;
+        for record in records {
+            let Some(values) = record.as_str() else { continue };
+            let mut fields = values.split_whitespace();
+            let (Some(time), Some(price_text)) = (fields.next(), fields.next()) else { continue };
+            if time.len() != 4 || !time.bytes().all(|byte| byte.is_ascii_digit()) {
+                continue;
+            }
+            let Ok(price) = price_text.parse::<f64>() else { continue };
+            if !price.is_finite() || price <= 0.0 {
+                continue;
+            }
+            let cumulative_volume = fields.next().and_then(|value| value.parse::<f64>().ok())
+                .filter(|volume| volume.is_finite() && *volume >= 0.0)
+                .unwrap_or(previous_volume);
+            let volume = (cumulative_volume - previous_volume).max(0.0);
+            previous_volume = cumulative_volume;
+            points.push(KlinePoint {
+                date: format_kline_date(&format!("{date}{time}"), true),
+                open: price,
+                close: price,
+                high: price,
+                low: price,
+                volume,
+            });
+        }
+        if !points.is_empty() {
+            sessions.push(points);
+            if sessions.len() == FIVE_DAY_SESSIONS {
+                break;
+            }
+        }
+    }
+    sessions.reverse();
+    let points: Vec<KlinePoint> = sessions.into_iter().flatten().collect();
+    if points.is_empty() {
+        return Err(invalid("未获取到 5 日图数据"));
+    }
+    Ok(points)
+}
+
+fn format_kline_date(value: &str, minute: bool) -> String {
+    if minute && value.len() == 12 && value.bytes().all(|b| b.is_ascii_digit()) {
+        format!("{}-{}-{} {}:{}", &value[0..4], &value[4..6], &value[6..8], &value[8..10], &value[10..12])
+    } else {
+        value.to_owned()
+    }
+}
+
+fn parse_kline(response: &str, code: &str, period: KlinePeriod) -> Result<Vec<KlinePoint>, Error> {
+    let root: Value = serde_json::from_str(response).map_err(|_| invalid("K 线服务返回了无法识别的数据"))?;
+    if root.get("code").and_then(Value::as_i64).unwrap_or(-1) != 0 {
+        return Err(Error::Failed("K 线服务返回错误".into()));
+    }
+    let stock_data = root.get("data").and_then(|data| data.get(code)).ok_or_else(|| invalid("未获取到 K 线数据"))?;
+    let records = period.record_keys().into_iter().find_map(|key| stock_data.get(*key).and_then(Value::as_array).filter(|records| !records.is_empty()))
+        .ok_or_else(|| invalid("未获取到 K 线数据"))?;
+    let start = records.len().saturating_sub(period.fetch_count());
+    let mut points = Vec::new();
+    for record in &records[start..] {
+        let Some(values) = record.as_array() else { continue };
+        let Some(date) = values.first().and_then(Value::as_str).filter(|date| date.len() <= 16) else { continue };
+        let parse = |index: usize| values.get(index).and_then(Value::as_str).and_then(|value| value.parse::<f64>().ok()).filter(|n| n.is_finite());
+        let (Some(open), Some(close), Some(high), Some(low)) = (parse(1), parse(2), parse(3), parse(4)) else { continue };
+        if open <= 0.0 || close <= 0.0 || high <= 0.0 || low <= 0.0 || high < low {
+            continue;
+        }
+        points.push(KlinePoint {
+            date: format_kline_date(date, period == KlinePeriod::Minute),
+            open,
+            close,
+            high: high.max(open).max(close),
+            low: low.min(open).min(close),
+            volume: parse(5).unwrap_or(0.0).max(0.0),
+        });
+    }
+    if points.is_empty() {
+        return Err(invalid("未获取到 K 线数据"));
+    }
+    Ok(points)
+}
+
+fn fetch_kline(code: &str, period: KlinePeriod) -> Result<Vec<KlinePoint>, Error> {
+    // Tencent's minute endpoint currently rejects Hong Kong stock codes.
+    if period == KlinePeriod::Minute && code.starts_with("hk") {
+        return Err(invalid("分钟 K 线暂不支持港股"));
+    }
+    let url = match period {
+        KlinePeriod::Minute => format!("{MINUTE_KLINE_URL}{code},m1,,{}", period.fetch_count()),
+        KlinePeriod::FiveDay => format!("{FIVE_DAY_URL}{code}"),
+        _ => format!("{KLINE_URL}{code},{},,,{},qfq", period.as_str(), period.fetch_count()),
+    };
+    let mut request = HttpRequest::get(&url).header("Referer", "https://gu.qq.com/");
+    request.timeout_ms = Some(6_000);
+    let response = host::fetch(&request)?;
+    let service = if period == KlinePeriod::FiveDay { "5 日图服务" } else { "K 线服务" };
+    if response.status != 200 {
+        return Err(Error::Failed(format!("{service}返回 HTTP {}", response.status)));
+    }
+    let text = String::from_utf8(response.body).map_err(|_| invalid(format!("{service}返回了无法识别的数据")))?;
+    if period == KlinePeriod::FiveDay {
+        parse_five_day(&text, code)
+    } else {
+        parse_kline(&text, code, period)
+    }
 }
 
 fn alert_for(stock: &Stock) -> Option<(String, String)> {
@@ -644,7 +907,7 @@ pub fn refresh_data(allow_notifications: bool) -> Result<Option<String>, Error> 
     let settings = load_settings()?;
     let wechat = if WECHAT_FEATURE_ENABLED { load_wechat()? } else { WechatConfig::default() };
     if stocks.is_empty() {
-        return Ok(Some(display_text("请先添加股票", &settings.language)));
+        return Ok(None);
     }
     let quotes = fetch_quotes(&stocks)?;
     let mut missing = Vec::new();
@@ -708,18 +971,34 @@ fn post_state(error: Option<String>, message: Option<String>) -> Result<(), Erro
 }
 
 fn post_state_with_action(error: Option<String>, message: Option<String>, action: Option<&str>) -> Result<(), Error> {
+    post_state_snapshot(error, message, action, None)
+}
+
+fn post_state_snapshot(
+    error: Option<String>,
+    message: Option<String>,
+    action: Option<&str>,
+    markets: Option<Vec<MarketQuote>>,
+) -> Result<(), Error> {
     let settings = load_settings()?;
     let language = settings.language.clone();
     let wechat = if WECHAT_FEATURE_ENABLED { load_wechat()? } else { WechatConfig::default() };
     let mut stocks = load_stocks()?;
+    let mut markets = markets;
     if language == "pinyin" {
         for stock in &mut stocks {
             stock.name = pinyin_text(&stock.name);
+        }
+        if let Some(indices) = &mut markets {
+            for index in indices {
+                index.name = pinyin_text(&index.name);
+            }
         }
     }
     post(&json!({
         "op": "state",
         "stocks": stocks,
+        "markets": markets,
         "settings": settings,
         "wechat": wechat_public(&wechat),
         "error": error.map(|text| display_text(&text, &language)),
@@ -729,8 +1008,34 @@ fn post_state_with_action(error: Option<String>, message: Option<String>, action
     }))
 }
 
-fn post_error(error: Error) {
-    post_error_for(None, error);
+fn refresh_view_data(allow_notifications: bool) -> Result<Option<String>, Error> {
+    // Refresh stocks and indices independently so one unavailable service does
+    // not discard successful updates from the other.
+    let stock_result = refresh_data(allow_notifications);
+    let market_result = fetch_market_quotes();
+    let mut errors = Vec::new();
+    let warning = match stock_result {
+        Ok(warning) => warning,
+        Err(error) => {
+            errors.push(error.to_string());
+            None
+        }
+    };
+    let markets = match market_result {
+        Ok(markets) => Some(markets),
+        Err(error) => {
+            errors.push(error.to_string());
+            None
+        }
+    };
+    let error = (!errors.is_empty()).then(|| errors.join("；"));
+    let message = if error.is_some() { warning.clone() } else { Some(warning.clone().unwrap_or_else(|| "行情已刷新".into())) };
+    post_state_snapshot(error.clone(), message, Some("refresh"), markets)?;
+    if let Some(error) = error {
+        Err(Error::Failed(error))
+    } else {
+        Ok(warning)
+    }
 }
 
 fn post_error_for(operation: Option<&str>, error: Error) {
@@ -738,7 +1043,7 @@ fn post_error_for(operation: Option<&str>, error: Error) {
     let message = display_text(&error.to_string(), &language);
     let log_message = operation.map(|op| format!("op={op} failed: {message}")).unwrap_or_else(|| message.clone());
     host::log(LogLevel::Warn, &format!("stock-record {log_message}"));
-    let _ = post(&json!({ "op": "error", "error": message }));
+    let _ = post(&json!({ "op": "error", "error": message, "action": operation }));
 }
 
 impl StockRecord {
@@ -800,10 +1105,24 @@ impl StockRecord {
                 send_wechat_test(&config)?;
                 post_state_with_action(None, Some("微信测试消息已发送".into()), Some("wechat-test"))
             }
-            Some("refresh") => match refresh_data(true) {
-                Ok(warning) => post_state_with_action(None, warning.or_else(|| Some("行情已刷新".into())), Some("refresh")),
-                Err(error) => post_state(Some(error.to_string()), None),
+            Some("refresh") => match refresh_view_data(true) {
+                Ok(_) => Ok(()),
+                Err(_) => Ok(()), // The partial result and error are already in the state message.
             },
+            Some("kline") => {
+                let request_id = value.get("requestId").and_then(Value::as_u64).ok_or_else(|| invalid("缺少 K 线请求 ID"))?;
+                let code = normalize_code(value.get("code").and_then(Value::as_str).ok_or_else(|| invalid("缺少股票数据"))?)?;
+                let period = KlinePeriod::parse(value.get("period").and_then(Value::as_str).unwrap_or("day"))?;
+                match fetch_kline(&code, period) {
+                    Ok(points) => post(&json!({ "op": "kline", "requestId": request_id, "code": code, "period": period.as_str(), "points": points })),
+                    Err(error) => {
+                        operation_log("kline request failed");
+                        let language = load_settings().map(|settings| settings.language).unwrap_or_else(|_| "en".into());
+                        let message = display_text(&error.to_string(), &language);
+                        post(&json!({ "op": "kline", "requestId": request_id, "code": code, "period": period.as_str(), "points": [], "error": message }))
+                    }
+                }
+            }
             Some("client-log") => {
                 let event = value.get("event").and_then(Value::as_str).ok_or_else(|| invalid("缺少页面日志事件"))?;
                 if event.len() > 120 || !event.bytes().all(|b| b.is_ascii_graphic() || b == b' ') {
@@ -828,17 +1147,7 @@ impl Plugin for StockRecord {
             }
             "refresh" => {
                 host::reveal_view(VIEW)?;
-                let result = refresh_data(true);
-                match result {
-                    Ok(warning) => {
-                        let _ = post_state(None, warning.clone());
-                        Ok(warning)
-                    }
-                    Err(error) => {
-                        let _ = post_state(Some(error.to_string()), None);
-                        Err(error)
-                    }
-                }
+                refresh_view_data(true)
             }
             _ => Err(Error::NotFound(format!("command {id}"))),
         }
@@ -883,11 +1192,11 @@ mod tests {
     use openidea_plugin::HttpResponse;
     use openidea_plugin::mock::MockHost;
 
-    fn sample(now: &str) -> String {
+    fn quote_sample(code: &str, name: &str, now: &str) -> String {
         let mut values = vec![""; 52];
         values[0] = "1";
-        values[1] = "贵州茅台";
-        values[2] = "600519";
+        values[1] = name;
+        values[2] = "";
         values[3] = now;
         values[30] = "20261127161454";
         values[31] = "3.36";
@@ -897,7 +1206,25 @@ mod tests {
         values[38] = "0.32";
         values[49] = "0.81";
         values[51] = "1469.32";
-        format!("v_sh600519=\"{}\";\r\n", values.join("~"))
+        format!("v_{code}=\"{}\";\r\n", values.join("~"))
+    }
+
+    fn sample(now: &str) -> String {
+        quote_sample("sh600519", "贵州茅台", now)
+    }
+
+    fn kline_sample() -> String {
+        json!({
+            "code": 0,
+            "data": {
+                "sh600519": {
+                    "qfqday": [
+                        ["2026-11-27", "1460.00", "1472.36", "1481.41", "1452.99", "39828.00"],
+                        ["2026-11-28", "1472.00", "1468.00", "1480.00", "1460.00", "32000.00"]
+                    ]
+                }
+            }
+        }).to_string()
     }
 
     fn stock() -> Stock {
@@ -953,6 +1280,194 @@ mod tests {
         assert_eq!(quote.average_price, 1469.32);
         assert_eq!(quote.time, "2026-11-27 16:14:54");
         assert_eq!(quotes.len(), 1);
+    }
+
+    #[test]
+    fn parses_daily_weekly_and_monthly_kline_points() {
+        let points = parse_kline(&kline_sample(), "sh600519", KlinePeriod::Day).unwrap();
+        assert_eq!(points.len(), 2);
+        assert_eq!(points[0].date, "2026-11-27");
+        assert_eq!(points[0].open, 1460.0);
+        assert_eq!(points[0].close, 1472.36);
+        assert_eq!(points[0].high, 1481.41);
+        assert_eq!(points[0].low, 1452.99);
+        assert_eq!(points[0].volume, 39828.0);
+        let fallback = kline_sample().replace("qfqday", "day");
+        assert_eq!(parse_kline(&fallback, "sh600519", KlinePeriod::Day).unwrap().len(), 2);
+        let weekly = kline_sample().replace("qfqday", "qfqweek");
+        assert_eq!(parse_kline(&weekly, "sh600519", KlinePeriod::Week).unwrap().len(), 2);
+        let monthly = kline_sample().replace("qfqday", "qfqmonth");
+        assert_eq!(parse_kline(&monthly, "sh600519", KlinePeriod::Month).unwrap().len(), 2);
+        assert!(parse_kline(r#"{"code":0,"data":{}}"#, "sh600519", KlinePeriod::Day).is_err());
+        assert!(parse_kline(r#"{"code":1,"data":{}}"#, "sh600519", KlinePeriod::Day).is_err());
+        assert!(KlinePeriod::parse("year").is_err());
+    }
+
+    #[test]
+    fn parses_five_day_minute_prices_in_chronological_order() {
+        let response = json!({
+            "code": 0,
+            "data": { "sh600519": { "data": [
+                { "date": "20261203", "prec": "1481.78", "data": [
+                    "0930 1477.02 163 24075426.00",
+                    "0931 1478.42 836 123563827.02"
+                ] },
+                { "date": "20261202", "prec": "1481.06", "data": [
+                    "0930 1470.58 333 48970314.00",
+                    "1530 1481.78 39844 5899879818.16"
+                ] }
+            ] } }
+        }).to_string();
+        let points = parse_five_day(&response, "sh600519").unwrap();
+        assert_eq!(points.len(), 4);
+        assert_eq!(points[0].date, "2026-12-02 09:30");
+        assert_eq!(points[1].date, "2026-12-02 15:30");
+        assert_eq!(points[2].date, "2026-12-03 09:30");
+        assert_eq!(points[3].date, "2026-12-03 09:31");
+        assert_eq!(points[0].close, 1470.58);
+        assert_eq!(points[3].open, 1478.42);
+        assert_eq!(points[3].high, 1478.42);
+        assert_eq!(points[3].low, 1478.42);
+        assert_eq!(points[2].volume, 163.0);
+        assert_eq!(points[3].volume, 673.0);
+        assert_eq!(points[1].volume, 39511.0);
+        assert!(parse_five_day(r#"{"code":0,"data":{}}"#, "sh600519").is_err());
+    }
+
+    #[test]
+    fn five_day_trend_skips_empty_sessions_and_caps_at_five() {
+        let mut days = vec![json!({ "date": "20261204", "data": [] })];
+        for day in (1..=6).rev() {
+            days.push(json!({
+                "date": format!("202611{day:02}"),
+                "data": [format!("0930 10.{day:02} 1 10")]
+            }));
+        }
+        let response = json!({ "code": 0, "data": { "sh600519": { "data": days } } }).to_string();
+        let points = parse_five_day(&response, "sh600519").unwrap();
+        assert_eq!(points.len(), 5);
+        assert_eq!(points[0].date, "2026-11-02 09:30");
+        assert_eq!(points[4].date, "2026-11-06 09:30");
+    }
+
+    #[test]
+    fn parses_and_formats_one_minute_candles() {
+        let response = json!({
+            "code": 0,
+            "data": { "sh600519": { "m1": [["202612031100", "1481.96", "1480.87", "1481.98", "1480.65", "45.00"]] } }
+        }).to_string();
+        let points = parse_kline(&response, "sh600519", KlinePeriod::Minute).unwrap();
+        assert_eq!(points[0].date, "2026-12-03 11:00");
+        assert_eq!(points[0].open, 1481.96);
+        assert_eq!(points[0].close, 1480.87);
+        assert_eq!(points[0].volume, 45.0);
+        assert!(fetch_kline("hk00700", KlinePeriod::Minute).is_err());
+    }
+
+    #[test]
+    fn returns_all_market_slots_and_marks_missing_quotes_unavailable() {
+        let host = MockHost::install().with_capabilities(&["net:qt.gtimg.cn"]);
+        host.on_fetch(|request| {
+            assert!(request.url.contains("sh000001"));
+            assert!(request.url.contains("hkHSI"));
+            let text = format!("{}{}", quote_sample("sh000001", "上证指数", "3667.76"), quote_sample("hkHSI", "恒生指数", "22663.35"));
+            let (body, _, _) = GBK.encode(&text);
+            Ok(HttpResponse { status: 200, headers: vec![], body: body.into_owned() })
+        });
+        let markets = fetch_market_quotes().unwrap();
+        assert_eq!(markets.len(), MARKET_INDICES.len());
+        assert!(markets[0].available);
+        assert_eq!(markets[0].current_price, 3667.76);
+        assert!(markets.iter().find(|quote| quote.code == "hkhsi").unwrap().available);
+        assert!(!markets.iter().find(|quote| quote.code == "sz399001").unwrap().available);
+    }
+
+    #[test]
+    fn kline_view_request_returns_validated_points_with_matching_id() {
+        let host = MockHost::install().with_capabilities(&["net:web.ifzq.gtimg.cn"]);
+        host.on_fetch(|request| {
+            assert_eq!(request.url, "https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?param=sh600519,day,,,120,qfq");
+            Ok(HttpResponse { status: 200, headers: vec![], body: kline_sample().into_bytes() })
+        });
+        let message = json!({ "op": "kline", "code": "600519", "requestId": 42 });
+        let mut plugin = StockRecord;
+        plugin.handle(VIEW, ViewEvent::Message(message.to_string()), &host.invocation()).unwrap();
+        let reply: Value = serde_json::from_str(&host.view_messages().pop().unwrap().1).unwrap();
+        assert_eq!(reply["op"], "kline");
+        assert_eq!(reply["requestId"], 42);
+        assert_eq!(reply["code"], "sh600519");
+        assert_eq!(reply["points"].as_array().unwrap().len(), 2);
+        assert_eq!(reply["points"][0]["close"], 1472.36);
+    }
+
+    #[test]
+    fn kline_view_supports_minute_and_five_day_requests() {
+        let host = MockHost::install().with_capabilities(&["storage", "net:ifzq.gtimg.cn", "net:web.ifzq.gtimg.cn"]);
+        host.on_fetch(|request| {
+            if request.url.starts_with(MINUTE_KLINE_URL) {
+                assert_eq!(request.url, "https://ifzq.gtimg.cn/appstock/app/kline/mkline?param=sh600519,m1,,120");
+                return Ok(HttpResponse {
+                    status: 200,
+                    headers: vec![],
+                    body: json!({ "code": 0, "data": { "sh600519": { "m1": [["202612031100", "1481.96", "1480.87", "1481.98", "1480.65", "45.00"]] } } }).to_string().into_bytes(),
+                });
+            }
+            if request.url.starts_with(FIVE_DAY_URL) {
+                assert_eq!(request.url, "https://web.ifzq.gtimg.cn/appstock/app/day/query?code=sh600519");
+                return Ok(HttpResponse {
+                    status: 200,
+                    headers: vec![],
+                    body: json!({ "code": 0, "data": { "sh600519": { "data": [
+                        { "date": "20261203", "data": ["0930 1477.02 163 24075426.00", "0931 1478.42 836 123563827.02"] }
+                    ] } } }).to_string().into_bytes(),
+                });
+            }
+            panic!("unexpected chart URL: {}", request.url);
+        });
+        let mut plugin = StockRecord;
+        let minute = json!({ "op": "kline", "code": "600519", "requestId": 43, "period": "m1" });
+        plugin.handle(VIEW, ViewEvent::Message(minute.to_string()), &host.invocation()).unwrap();
+        let reply: Value = serde_json::from_str(&host.view_messages().pop().unwrap().1).unwrap();
+        assert_eq!(reply["period"], "m1");
+        assert_eq!(reply["points"][0]["date"], "2026-12-03 11:00");
+
+        let five_day = json!({ "op": "kline", "code": "600519", "requestId": 44, "period": "5day" });
+        plugin.handle(VIEW, ViewEvent::Message(five_day.to_string()), &host.invocation()).unwrap();
+        let reply: Value = serde_json::from_str(&host.view_messages().pop().unwrap().1).unwrap();
+        assert_eq!(reply["period"], "5day");
+        assert_eq!(reply["points"].as_array().unwrap().len(), 2);
+        assert_eq!(reply["points"][0]["date"], "2026-12-03 09:30");
+        assert_eq!(reply["points"][0]["close"], 1477.02);
+        assert_eq!(reply["points"][1]["date"], "2026-12-03 09:31");
+        assert_eq!(reply["points"][1]["close"], 1478.42);
+        assert_eq!(reply["points"][1]["volume"], 673.0);
+    }
+
+    #[test]
+    fn empty_watchlist_does_not_block_market_refresh() {
+        let _host = MockHost::install().with_capabilities(&["storage"]);
+        assert_eq!(refresh_data(false).unwrap(), None);
+    }
+
+    #[test]
+    fn refresh_view_returns_market_indices_without_stock_records() {
+        let host = MockHost::install().with_capabilities(&["storage", "net:qt.gtimg.cn"]);
+        host.on_fetch(|_| {
+            let text = quote_sample("sh000001", "上证指数", "3667.76");
+            let (body, _, _) = GBK.encode(&text);
+            Ok(HttpResponse { status: 200, headers: vec![], body: body.into_owned() })
+        });
+        let mut plugin = StockRecord;
+        let message = json!({ "op": "refresh" });
+        plugin.handle(VIEW, ViewEvent::Message(message.to_string()), &host.invocation()).unwrap();
+        let reply: Value = serde_json::from_str(&host.view_messages().pop().unwrap().1).unwrap();
+        assert_eq!(reply["op"], "state");
+        assert_eq!(reply["action"], "refresh");
+        assert_eq!(reply["error"], Value::Null);
+        assert_eq!(reply["stocks"].as_array().unwrap().len(), 0);
+        assert_eq!(reply["markets"].as_array().unwrap().len(), MARKET_INDICES.len());
+        assert_eq!(reply["markets"][0]["available"], true);
+        assert_eq!(reply["markets"][0]["currentPrice"], 3667.76);
     }
 
     #[test]

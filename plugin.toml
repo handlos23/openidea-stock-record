@@ -1,9 +1,11 @@
 id = "handlos23.stock-record"
 name = "Stock Record"
-version = "1.0.0"
+version = "1.0.1"
 description = """Stock Record is a lightweight A-share and Hong Kong stock watchlist and portfolio tracker for OpenIDEA. View quotes, record position costs, and receive price alerts without leaving the IDE.
 
 - View current price, change, high/low, turnover rate, volume ratio, and average price
+- Switch between live A-share and Hong Kong market-index tabs
+- Double-click a stock for 1-minute (A-shares), daily, weekly, and monthly candlesticks plus a five-day minute-price trend
 - Refresh every 10 seconds during trading hours and stop automatic requests outside them
 - Calculate unrealized profit/loss and return automatically
 - Use native price alerts, adjustable column widths, and sorting
@@ -12,12 +14,12 @@ description = """Stock Record is a lightweight A-share and Hong Kong stock watch
 - Store stock records and settings locally"""
 authors = ["handlos23"]
 license = "MIT"
-change-notes = """### 1.0.0
+change-notes = """### 1.0.1
 
-- Initial Stock Record release.
-- Track A-share and Hong Kong stock quotes, watchlists, and position P/L.
-- Refresh every 10 seconds during trading hours.
-- Includes price alerts, adjustable tables, English/Chinese/Pinyin display, and held-position highlighting."""
+- Add 1-minute, daily, weekly, and monthly candlestick periods plus a five-day price trend covering the latest five trading days.
+- The five-day trend plots minute prices with session dividers and supports hover and keyboard inspection; candle charts retain volume and MA5/MA10/MA20 lines.
+- Keep 30/60/120-bar display ranges and ignore stale chart responses when switching periods.
+- Clarify that Tencent's 1-minute candles currently support A-shares only."""
 categories = ["tools"]
 icon = "icon.svg"
 engines.openidea = "^1.4"
@@ -25,7 +27,7 @@ wasm = "dist/plugin.wasm"
 activation = ["on-view:stock-record", "on-command:*"]
 
 [capabilities]
-required = ["storage", "net:qt.gtimg.cn"]
+required = ["storage", "net:qt.gtimg.cn", "net:web.ifzq.gtimg.cn", "net:ifzq.gtimg.cn"]
 
 [[contributes.views]]
 id = "stock-record"

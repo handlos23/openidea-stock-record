@@ -58,6 +58,19 @@
   .check { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
   .check input { accent-color: var(--openidea-accent, #3574f0); margin: 0; }
   .summary { padding: 8px 12px 0; color: var(--openidea-fg-muted, #aaa); }
+  .market-panel { padding: 10px 10px 2px; }
+  .market-tabs { display: flex; align-items: center; gap: 4px; margin-bottom: 8px; border-bottom: 1px solid var(--openidea-border, #444); }
+  .market-tab { position: relative; border: 0; border-radius: 5px 5px 0 0; background: transparent; color: var(--openidea-fg-muted, #aaa); padding: 6px 14px 8px; }
+  .market-tab[aria-selected="true"] { color: var(--openidea-fg-strong, #fff); background: var(--openidea-bg-hover, #ffffff0c); }
+  .market-tab[aria-selected="true"]::after { content: ""; position: absolute; left: 10px; right: 10px; bottom: -1px; height: 2px; background: var(--openidea-accent, #3574f0); }
+  #marketUpdated { margin-left: auto; padding: 0 4px 5px; color: var(--openidea-fg-muted, #aaa); font-size: 11px; white-space: nowrap; }
+  .market-grid { display: flex; gap: 7px; overflow-x: auto; padding: 0 0 7px; scrollbar-width: thin; }
+  .market-card { flex: 0 0 148px; min-width: 0; padding: 8px 9px; border: 1px solid var(--openidea-border, #444); border-radius: 6px; background: var(--openidea-bg-elevated, #2b2b2b); }
+  .market-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--openidea-fg-muted, #aaa); }
+  .market-price { margin-top: 2px; font-size: 17px; line-height: 1.35; font-weight: 600; }
+  .market-change, .market-range { font-family: var(--openidea-font-mono, monospace); font-variant-numeric: tabular-nums; }
+  .market-range { margin-top: 3px; color: var(--openidea-fg-muted, #aaa); font-size: 11px; }
+  .double-click-hint { margin-left: 6px; }
   #status { min-height: 22px; padding: 4px 12px; color: var(--openidea-fg-muted, #aaa); }
   #status.error { color: var(--openidea-danger, #f28b82); white-space: pre-wrap; }
   .table-wrap { overflow: auto; margin: 0 8px 12px; border: 1px solid var(--openidea-border, #444); border-radius: 6px; }
@@ -80,6 +93,8 @@
   .col-resizer { position: absolute; right: 0; top: 0; width: 8px; height: 100%; cursor: col-resize; touch-action: none; z-index: 2; }
   .col-resizer:hover, body.col-resizing .col-resizer.active { background: var(--openidea-accent, #3574f0); opacity: .55; }
   body.col-resizing { cursor: col-resize; user-select: none; }
+  tbody tr[data-id] { cursor: pointer; }
+  tbody tr[data-id]:focus-visible { outline: 2px solid var(--openidea-focus-ring, #4b8bff); outline-offset: -2px; }
   tbody tr:hover { background: var(--openidea-bg-hover, #ffffff0c); }
   tbody tr.held { background: #3574f01f; }
   tbody tr.held:hover { background: #3574f033; }
@@ -139,6 +154,22 @@
   .form-error.success { color: #4fca8a; }
   .dialog-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
   .confirm-text { white-space: pre-wrap; color: var(--openidea-fg-strong, #fff); }
+  .chart-dialog { width: min(880px, 100%); padding: 14px 16px 16px; overflow: auto; }
+  .chart-header { display: flex; align-items: flex-start; gap: 12px; }
+  .chart-heading { min-width: 0; flex: 1; }
+  .chart-heading h2 { margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #chartSubtitle { color: var(--openidea-fg-muted, #aaa); }
+  #closeChart { flex: 0 0 auto; border: 0; background: transparent; padding: 0 5px; font-size: 22px; line-height: 1.2; }
+  .chart-toolbar { display: flex; align-items: center; flex-wrap: wrap; gap: 7px 10px; margin: 12px 0 8px; }
+  .chart-button-group { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; }
+  .chart-period.active, .chart-range.active { border-color: var(--openidea-accent, #3574f0); color: var(--openidea-accent, #65a8ff); background: var(--openidea-bg-hover, #444); }
+  #chartOhlc { margin-left: auto; color: var(--openidea-fg-muted, #aaa); font-family: var(--openidea-font-mono, monospace); font-variant-numeric: tabular-nums; }
+  .chart-stage { position: relative; height: 390px; border: 1px solid var(--openidea-border, #444); border-radius: 6px; overflow: hidden; background: var(--openidea-bg, #222); }
+  #klineCanvas { display: block; width: 100%; height: 390px; }
+  #chartStatus { position: absolute; inset: 0; display: grid; place-items: center; padding: 20px; text-align: center; color: var(--openidea-fg-muted, #aaa); background: var(--openidea-bg, #222); }
+  #chartStatus.error { color: var(--openidea-danger, #f28b82); white-space: pre-wrap; }
+  .chart-tooltip { position: absolute; z-index: 2; pointer-events: none; padding: 5px 8px; border: 1px solid var(--openidea-border, #444); border-radius: 4px; background: var(--openidea-bg-hover, #333); color: var(--openidea-fg-strong, #fff); font-family: var(--openidea-font-mono, monospace); font-size: 11px; font-variant-numeric: tabular-nums; white-space: nowrap; box-shadow: 0 3px 10px rgb(0 0 0 / 25%); }
+  #chartMeta { margin-top: 7px; color: var(--openidea-fg-muted, #aaa); }
 </style>
 </head>
 <body data-loading="true">
@@ -151,7 +182,15 @@
   <label class="check"><input id="notifications" type="checkbox">到价通知</label>
   <label class="check" for="language"><span>语言</span><select id="language" aria-label="语言"><option value="zh-CN">中文</option><option value="en">English</option><option value="pinyin">Pinyin</option></select></label>
 </div>
-<div id="summary" class="summary">共 0 条记录</div>
+<section class="market-panel" aria-label="大盘实时行情">
+  <div class="market-tabs" role="tablist" aria-label="市场">
+    <button id="marketTabA" class="market-tab" type="button" role="tab" data-market="a" aria-selected="true" aria-controls="marketGrid">A股</button>
+    <button id="marketTabHK" class="market-tab" type="button" role="tab" data-market="hk" aria-selected="false" aria-controls="marketGrid" tabindex="-1">港股</button>
+    <span id="marketUpdated"></span>
+  </div>
+  <div id="marketGrid" class="market-grid" role="tabpanel" aria-labelledby="marketTabA"></div>
+</section>
+<div id="summary" class="summary"><span id="summaryText">共 0 条记录</span><span class="double-click-hint">双击股票行查看 K 线</span></div>
 <div id="status" role="status" aria-live="polite">…</div>
 <div class="table-wrap" id="tableWrap" hidden>
 <table>
@@ -200,6 +239,39 @@
   </div>
 </div>
 
+<div id="chartModal" class="modal" hidden>
+  <div class="dialog chart-dialog" role="dialog" aria-modal="true" aria-labelledby="chartTitle">
+    <div class="chart-header">
+      <div class="chart-heading">
+        <h2 id="chartTitle">K 线</h2>
+        <div id="chartSubtitle" class="mono"></div>
+      </div>
+      <button id="closeChart" type="button" aria-label="关闭">×</button>
+    </div>
+    <div class="chart-toolbar">
+      <div id="chartPeriods" class="chart-button-group" role="group" aria-label="K 线周期">
+        <button class="chart-period" type="button" data-period="m1">分 K</button>
+        <button class="chart-period active" type="button" data-period="day">日 K</button>
+        <button class="chart-period" type="button" data-period="week">周 K</button>
+        <button class="chart-period" type="button" data-period="month">月 K</button>
+        <button id="chartFiveDay" class="chart-period" type="button" data-period="5day" title="近 5 个交易日的分钟价格趋势">5 日</button>
+      </div>
+      <div id="chartRanges" class="chart-button-group" role="group" aria-label="显示数量">
+        <button class="chart-range" type="button" data-count="30">30根</button>
+        <button class="chart-range active" type="button" data-count="60">60根</button>
+        <button class="chart-range" type="button" data-count="120">120根</button>
+      </div>
+      <span id="chartOhlc"></span>
+    </div>
+    <div class="chart-stage">
+      <canvas id="klineCanvas" width="840" height="390" tabindex="0" role="img" aria-label="股票 K 线趋势图"></canvas>
+      <div id="chartTooltip" class="chart-tooltip" hidden></div>
+      <div id="chartStatus">正在加载 K 线…</div>
+    </div>
+    <div id="chartMeta">MA5 / MA10 / MA20</div>
+  </div>
+</div>
+
 <div id="wechatModal" class="modal" hidden aria-hidden="true">
   <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="wechatTitle">
     <h2 id="wechatTitle">微信消息提醒</h2>
@@ -229,6 +301,30 @@
   const rows = byId("rows");
   const status = byId("status");
   const REFRESH_INTERVAL_MS = 10_000;
+  const MARKET_INDICES = [
+    { code: "sh000001", name: "上证指数", market: "a" },
+    { code: "sz399001", name: "深证成指", market: "a" },
+    { code: "sz399006", name: "创业板指", market: "a" },
+    { code: "sh000300", name: "沪深300", market: "a" },
+    { code: "sh000016", name: "上证50", market: "a" },
+    { code: "sh000688", name: "科创50", market: "a" },
+    { code: "bj899050", name: "北证50", market: "a" },
+    { code: "hkhsi", name: "恒生指数", market: "hk" },
+    { code: "hkhscei", name: "恒生中国企业指数", market: "hk" },
+    { code: "hkhstech", name: "恒生科技指数", market: "hk" }
+  ];
+  let activeMarket = "a";
+  let marketQuotes = new Map();
+  let chartStock = null;
+  let chartPoints = [];
+  let chartPeriod = "day";
+  let chartVisibleCount = 60;
+  let chartRequestId = 0;
+  let chartBusy = false;
+  let chartTimer = null;
+  let chartHoverIndex = null;
+  let chartLayout = null;
+  const CHART_PERIOD_LABELS = { m1: "分 K", day: "日 K", week: "周 K", month: "月 K", "5day": "5 日图" };
   const marketClock = new Intl.DateTimeFormat("en-US", {
     timeZone: "Asia/Shanghai",
     weekday: "short",
@@ -255,6 +351,52 @@
   const ENGLISH_TRANSLATIONS = {
     "＋ 添加股票": "+ Add Stock",
     "↻ 刷新行情": "↻ Refresh Quotes",
+    "大盘实时行情": "Live Market Indices",
+    "市场": "Market",
+    "A股": "A-shares",
+    "港股": "Hong Kong",
+    "上证指数": "SSE Composite",
+    "深证成指": "SZSE Component",
+    "创业板指": "ChiNext",
+    "沪深300": "CSI 300",
+    "上证50": "SSE 50",
+    "科创50": "STAR 50",
+    "北证50": "BSE 50",
+    "恒生指数": "Hang Seng Index",
+    "恒生中国企业指数": "HS China Enterprises",
+    "恒生科技指数": "Hang Seng TECH",
+    "双击股票行查看 K 线": "Double-click a stock row to view candlesticks",
+    "K 线": "Candlesticks",
+    "K 线周期": "Candlestick period",
+    "显示数量": "Visible bars",
+    "分 K": "1m K",
+    "日 K": "Daily K",
+    "周 K": "Weekly K",
+    "月 K": "Monthly K",
+    "5 日": "5D",
+    "5 日图": "5-day trend",
+    "近 5 个交易日的分钟价格趋势": "Minute prices over the latest five trading days",
+    "近 {count} 个交易日 · 分钟价格": "Latest {count} trading days · minute prices",
+    "价": "Price",
+    "股票 5 日价格趋势图": "Stock five-day price trend",
+    "正在加载 5 日图…": "Loading five-day trend…",
+    "5 日图加载超时，请重试": "Five-day trend request timed out. Try again.",
+    "关闭": "Close",
+    "30根": "30 bars",
+    "60根": "60 bars",
+    "120根": "120 bars",
+    "正在加载 K 线…": "Loading candlesticks…",
+    "K 线加载超时，请重试": "Chart request timed out. Try again.",
+    "股票 K 线趋势图": "Stock candlestick chart",
+    "共 {count} 根 K 线": "{count} candles",
+    "分钟 K 线暂不支持港股": "1-minute candlesticks are not currently available for Hong Kong stocks.",
+    "开": "O",
+    "高": "H",
+    "低": "L",
+    "收": "C",
+    "暂无指数行情": "No index quotes yet",
+    "未获取到 K 线数据": "No K-line data returned.",
+    "K 线服务返回了无法识别的数据": "The K-line service returned an unrecognized response.",
     "正在刷新…": "Refreshing…",
     "交易时段每 10 秒自动刷新": "Auto-refresh every 10s during trading hours",
     "到价通知": "Price Alerts",
@@ -348,6 +490,52 @@
   const PINYIN_TRANSLATIONS = {
     "＋ 添加股票": "+ tian jia gu piao",
     "↻ 刷新行情": "↻ shua xin hang qing",
+    "大盘实时行情": "da pan shi shi hang qing",
+    "市场": "shi chang",
+    "A股": "A gu",
+    "港股": "gang gu",
+    "上证指数": "shang zheng zhi shu",
+    "深证成指": "shen zheng cheng zhi",
+    "创业板指": "chuang ye ban zhi",
+    "沪深300": "hu shen 300",
+    "上证50": "shang zheng 50",
+    "科创50": "ke chuang 50",
+    "北证50": "bei zheng 50",
+    "恒生指数": "heng sheng zhi shu",
+    "恒生中国企业指数": "heng sheng zhong guo qi ye zhi shu",
+    "恒生科技指数": "heng sheng ke ji zhi shu",
+    "双击股票行查看 K 线": "shuang ji gu piao hang cha kan K xian",
+    "K 线": "K xian",
+    "K 线周期": "K xian zhou qi",
+    "显示数量": "xian shi shu liang",
+    "分 K": "fen K",
+    "日 K": "ri K",
+    "周 K": "zhou K",
+    "月 K": "yue K",
+    "5 日": "5 ri",
+    "5 日图": "5 ri tu",
+    "近 5 个交易日的分钟价格趋势": "jin 5 ge jiao yi ri de fen zhong jia ge qu shi",
+    "近 {count} 个交易日 · 分钟价格": "jin {count} ge jiao yi ri · fen zhong jia ge",
+    "价": "jia",
+    "股票 5 日价格趋势图": "gu piao 5 ri jia ge qu shi tu",
+    "正在加载 5 日图…": "zheng zai jia zai 5 ri tu ...",
+    "5 日图加载超时，请重试": "5 ri tu jia zai chao shi, qing chong shi",
+    "关闭": "guan bi",
+    "30根": "30 gen",
+    "60根": "60 gen",
+    "120根": "120 gen",
+    "正在加载 K 线…": "zheng zai jia zai K xian ...",
+    "K 线加载超时，请重试": "K xian jia zai chao shi, qing chong shi",
+    "股票 K 线趋势图": "gu piao K xian qu shi tu",
+    "共 {count} 根 K 线": "gong {count} gen K xian",
+    "分钟 K 线暂不支持港股": "fen zhong K xian zan bu zhi chi gang gu",
+    "开": "kai",
+    "高": "gao",
+    "低": "di",
+    "收": "shou",
+    "暂无指数行情": "zan wu zhi shu hang qing",
+    "未获取到 K 线数据": "wei huo qu dao K xian shu ju",
+    "K 线服务返回了无法识别的数据": "K xian fu wu fan hui le wu fa shi bie de shu ju",
     "正在刷新…": "zheng zai shua xin ...",
     "交易时段每 10 秒自动刷新": "jiao yi shi duan mei 10 miao zi dong shua xin",
     "到价通知": "dao jia tong zhi",
@@ -637,6 +825,12 @@
   function applyLanguage() {
     document.documentElement.lang = language === "pinyin" ? "zh-Latn-pinyin" : language;
     byId("language").setAttribute("aria-label", t("语言"));
+    document.querySelector(".market-panel").setAttribute("aria-label", t("大盘实时行情"));
+    document.querySelector(".market-tabs").setAttribute("aria-label", t("市场"));
+    byId("closeChart").setAttribute("aria-label", t("关闭"));
+    byId("chartPeriods").setAttribute("aria-label", t("K 线周期"));
+    byId("chartRanges").setAttribute("aria-label", t("显示数量"));
+    byId("chartFiveDay").title = t("近 5 个交易日的分钟价格趋势");
     byId("name").readOnly = language === "pinyin";
     for (const { node, source } of staticText) node.nodeValue = localizeSource(source);
     for (const { node, source } of staticPlaceholders) node.placeholder = t(source);
@@ -645,6 +839,16 @@
     setBusy(busy);
     setSaving(saving);
     setWechatBusy(wechatBusy, wechatAction);
+    setActiveMarket(activeMarket);
+    if (chartStock) {
+      byId("chartTitle").textContent = chartStock.name || t("K 线");
+      updateChartSelection();
+      if (chartBusy) {
+        byId("chartMeta").textContent = chartPeriod === "5day" ? t("近 5 个交易日 · 分钟价格") : "MA5 / MA10 / MA20";
+        showChartStatus(chartLoadingText());
+      }
+      drawChart();
+    }
   }
 
   function clientLog(event) {
@@ -681,10 +885,9 @@
     if (!["Mon", "Tue", "Wed", "Thu", "Fri"].includes(parts.weekday)) return false;
     const minutes = Number(parts.hour) * 60 + Number(parts.minute);
     const inSession = (start, end) => minutes >= start && minutes < end;
-    const hasMainland = stocks.some(stock => !String(stock.code).startsWith("hk"));
-    const hasHongKong = stocks.some(stock => String(stock.code).startsWith("hk"));
-    return (hasMainland && (inSession(9 * 60 + 30, 11 * 60 + 30) || inSession(13 * 60, 15 * 60)))
-      || (hasHongKong && (inSession(9 * 60 + 30, 12 * 60) || inSession(13 * 60, 16 * 60)));
+    // Indices are refreshed even when the watchlist is empty. Fetch both
+    // markets whenever either one is in its trading session.
+    return inSession(9 * 60 + 30, 11 * 60 + 30) || inSession(13 * 60, 16 * 60);
   }
 
   function refreshQuotes(automatic = false) {
@@ -785,18 +988,60 @@
     return times.length ? `${t("行情时间")} ${times[times.length - 1]}` : t("尚未刷新行情");
   }
 
+  function setActiveMarket(market, focus = false) {
+    activeMarket = market === "hk" ? "hk" : "a";
+    for (const tab of document.querySelectorAll(".market-tab")) {
+      const selected = tab.dataset.market === activeMarket;
+      tab.setAttribute("aria-selected", String(selected));
+      tab.tabIndex = selected ? 0 : -1;
+      if (selected) {
+        byId("marketGrid").setAttribute("aria-labelledby", tab.id);
+        if (focus) tab.focus();
+      }
+    }
+    renderMarkets();
+  }
+
+  function renderMarkets() {
+    const grid = byId("marketGrid");
+    grid.replaceChildren();
+    const visible = MARKET_INDICES.filter(index => index.market === activeMarket);
+    let latest = "";
+    for (const definition of visible) {
+      const quote = marketQuotes.get(definition.code);
+      const available = quote?.available === true;
+      const change = finite(quote?.change);
+      const trend = available ? trendClass(change) : "";
+      const name = quote?.name || definition.name;
+      const card = element("div", "market-card", "");
+      card.title = available && quote.updatedAt ? `${t("行情时间")} ${quote.updatedAt}` : t("暂无指数行情");
+      const nameNode = element("div", "market-name", name);
+      nameNode.title = t(name);
+      const price = element("div", `market-price mono ${trend}`, available ? number(quote.currentPrice) : "--");
+      const changeNode = element("div", `market-change ${trend}`, available ? `${signed(change)}  ${signed(quote.changePercent, "%")}` : t("暂无指数行情"));
+      const range = element("div", "market-range", available ? `${number(quote.high)} / ${number(quote.low)}` : "-- / --");
+      card.append(nameNode, price, changeNode, range);
+      grid.append(card);
+      if (available && quote.updatedAt && quote.updatedAt > latest) latest = quote.updatedAt;
+    }
+    byId("marketUpdated").textContent = latest ? `${t("行情时间")} ${latest.slice(-8)}` : "";
+  }
+
   function render() {
     rows.replaceChildren();
     applyColumnWidths();
     updateSortIndicators();
     const visibleStocks = orderedStocks();
-    byId("summary").textContent = `${t("共 {count} 条记录").replace("{count}", stocks.length)} · ${quoteTime()}`;
+    byId("summaryText").textContent = `${t("共 {count} 条记录").replace("{count}", stocks.length)} · ${quoteTime()}`;
     byId("empty").hidden = stocks.length !== 0;
     byId("tableWrap").hidden = stocks.length === 0;
 
     for (const stock of visibleStocks) {
       const tr = document.createElement("tr");
       tr.dataset.id = stock.id;
+      tr.tabIndex = 0;
+      tr.title = t("双击股票行查看 K 线");
+      tr.setAttribute("aria-label", `${stock.name || stock.code} ${stock.code}`);
       tr.classList.toggle("held", stock.holding === true);
       const identity = document.createElement("div");
       identity.append(
@@ -862,6 +1107,410 @@
 
   function value(id) {
     return finite(byId(id).value);
+  }
+
+  function visibleChartPoints() {
+    return chartPeriod === "5day" ? chartPoints : chartPoints.slice(-chartVisibleCount);
+  }
+
+  function chartPeriodLabel() {
+    return t(CHART_PERIOD_LABELS[chartPeriod] || "K 线");
+  }
+
+  function updateChartSelection() {
+    for (const button of document.querySelectorAll(".chart-period")) {
+      button.classList.toggle("active", button.dataset.period === chartPeriod);
+    }
+    for (const button of document.querySelectorAll(".chart-range")) {
+      button.classList.toggle("active", Number(button.dataset.count) === chartVisibleCount);
+    }
+    byId("chartRanges").hidden = chartPeriod === "5day";
+    if (chartStock) byId("chartSubtitle").textContent = `${chartStock.code} · ${chartPeriodLabel()}`;
+  }
+
+  function movingAverage(points, period, index) {
+    if (index + 1 < period) return null;
+    let sum = 0;
+    for (let offset = index - period + 1; offset <= index; offset += 1) sum += points[offset].close;
+    return sum / period;
+  }
+
+  function showChartStatus(text, error = false) {
+    const node = byId("chartStatus");
+    node.textContent = t(text || "");
+    node.hidden = !text;
+    node.classList.toggle("error", error);
+  }
+
+  function chartLoadingText() {
+    return chartPeriod === "5day" ? "正在加载 5 日图…" : "正在加载 K 线…";
+  }
+
+  function chartTimeoutText() {
+    return chartPeriod === "5day" ? "5 日图加载超时，请重试" : "K 线加载超时，请重试";
+  }
+
+  function setChartBusy(value) {
+    chartBusy = value;
+    if (chartTimer !== null) clearTimeout(chartTimer);
+    chartTimer = null;
+    if (value) {
+      showChartStatus(chartLoadingText());
+      chartTimer = setTimeout(() => {
+        if (!chartBusy) return;
+        setChartBusy(false);
+        showChartStatus(chartTimeoutText(), true);
+      }, 12_000);
+    } else if (chartPoints.length) {
+      showChartStatus("");
+    }
+  }
+
+  function drawChart() {
+    if (byId("chartModal").hidden) return;
+    updateChartSelection();
+    if (!chartPoints.length) return;
+    const points = visibleChartPoints();
+    const canvas = byId("klineCanvas");
+    const width = Math.max(260, Math.floor(canvas.parentElement.clientWidth));
+    const height = 390;
+    const ratio = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.round(width * ratio);
+    canvas.height = Math.round(height * ratio);
+    const context = canvas.getContext("2d");
+    if (!context) {
+      showChartStatus("K 线服务返回了无法识别的数据", true);
+      return;
+    }
+    context.setTransform(ratio, 0, 0, ratio, 0, 0);
+    context.clearRect(0, 0, width, height);
+    const light = document.documentElement.dataset.theme === "light";
+    const colors = {
+      up: light ? "#c73535" : "#f26d6d",
+      down: light ? "#137a49" : "#4fca8a",
+      grid: light ? "#dedede" : "#414141",
+      text: light ? "#666" : "#aaa",
+      strongText: light ? "#222" : "#efefef",
+      accent: light ? "#257de0" : "#338ced",
+      separator: light ? "#ececec" : "#343434",
+      surface: getComputedStyle(canvas.parentElement).backgroundColor || (light ? "#ffffff" : "#191919"),
+      ma5: "#e5ae38",
+      ma10: "#65a8ff",
+      ma20: "#c792ea"
+    };
+    if (chartPeriod === "5day") {
+      drawFiveDayChart(context, width, points, colors);
+      return;
+    }
+    const left = 10;
+    const right = 64;
+    const priceTop = 27;
+    const volumeTop = 292;
+    const volumeBottom = 360;
+    const priceBottom = 268;
+    const plotWidth = width - left - right;
+    const step = plotWidth / Math.max(points.length, 1);
+    const candleWidth = Math.max(1, Math.min(12, step * 0.64));
+    let highest = Math.max(...points.map(point => point.high));
+    let lowest = Math.min(...points.map(point => point.low));
+    const padding = Math.max((highest - lowest) * 0.07, highest * 0.002, 0.01);
+    highest += padding;
+    lowest = Math.max(0, lowest - padding);
+    const priceRange = highest - lowest || 1;
+    const x = index => left + step * (index + 0.5);
+    const y = price => priceTop + (highest - price) / priceRange * (priceBottom - priceTop);
+
+    context.font = "11px " + (getComputedStyle(document.body).fontFamily || "monospace");
+    context.lineWidth = 1;
+    context.strokeStyle = colors.grid;
+    context.fillStyle = colors.text;
+    context.textAlign = "left";
+    context.textBaseline = "middle";
+    for (let line = 0; line <= 4; line += 1) {
+      const lineY = priceTop + (priceBottom - priceTop) * line / 4;
+      context.beginPath();
+      context.moveTo(left, lineY + 0.5);
+      context.lineTo(left + plotWidth, lineY + 0.5);
+      context.stroke();
+      context.fillText(number(highest - priceRange * line / 4), left + plotWidth + 7, lineY);
+    }
+    context.beginPath();
+    context.moveTo(left, volumeBottom + 0.5);
+    context.lineTo(left + plotWidth, volumeBottom + 0.5);
+    context.stroke();
+
+    const maxVolume = Math.max(...points.map(point => point.volume), 1);
+    for (let index = 0; index < points.length; index += 1) {
+      const point = points[index];
+      const color = point.close >= point.open ? colors.up : colors.down;
+      const center = x(index);
+      context.strokeStyle = color;
+      context.fillStyle = color;
+      context.beginPath();
+      context.moveTo(center, y(point.high));
+      context.lineTo(center, y(point.low));
+      context.stroke();
+      const bodyTop = y(Math.max(point.open, point.close));
+      const bodyBottom = y(Math.min(point.open, point.close));
+      context.fillRect(center - candleWidth / 2, bodyTop, candleWidth, Math.max(1, bodyBottom - bodyTop));
+      const volumeHeight = point.volume / maxVolume * (volumeBottom - volumeTop);
+      context.globalAlpha = 0.65;
+      context.fillRect(center - candleWidth / 2, volumeBottom - volumeHeight, candleWidth, volumeHeight);
+      context.globalAlpha = 1;
+    }
+
+    for (const period of [5, 10, 20]) {
+      context.strokeStyle = colors[`ma${period}`];
+      context.lineWidth = 1.35;
+      context.beginPath();
+      let started = false;
+      const offset = chartPoints.length - points.length;
+      for (let index = 0; index < points.length; index += 1) {
+        const average = movingAverage(chartPoints, period, offset + index);
+        if (average === null) continue;
+        if (!started) {
+          context.moveTo(x(index), y(average));
+          started = true;
+        } else {
+          context.lineTo(x(index), y(average));
+        }
+      }
+      context.stroke();
+    }
+
+    context.font = "11px monospace";
+    context.textBaseline = "alphabetic";
+    let legendX = left + 3;
+    for (const period of [5, 10, 20]) {
+      const latestAverage = movingAverage(chartPoints, period, chartPoints.length - 1);
+      context.fillStyle = colors[`ma${period}`];
+      const label = `MA${period} ${latestAverage === null ? "--" : number(latestAverage)}`;
+      context.fillText(label, legendX, 15);
+      legendX += context.measureText(label).width + 15;
+    }
+    context.fillStyle = colors.text;
+    const dateIndexes = [...new Set([0, Math.floor((points.length - 1) / 3), Math.floor((points.length - 1) * 2 / 3), points.length - 1])];
+    for (const index of dateIndexes) {
+      context.textAlign = index === 0 ? "left" : index === points.length - 1 ? "right" : "center";
+      context.fillText(points[index].date, x(index), 382);
+    }
+
+    const latest = points[points.length - 1];
+    byId("chartOhlc").textContent = `${latest.date}  ${t("开")} ${number(latest.open)}  ${t("高")} ${number(latest.high)}  ${t("低")} ${number(latest.low)}  ${t("收")} ${number(latest.close)}`;
+    byId("chartMeta").textContent = `${t("共 {count} 根 K 线").replace("{count}", points.length)} · MA5 / MA10 / MA20`;
+    canvas.setAttribute("aria-label", `${chartStock?.name || chartStock?.code || ""} ${t("股票 K 线趋势图")} ${chartPeriodLabel()}`);
+    updateChartSelection();
+  }
+
+  function drawFiveDayChart(context, width, points, colors) {
+    const left = 10;
+    const right = 68;
+    const top = 26;
+    const bottom = 340;
+    const plotWidth = Math.max(1, width - left - right);
+    const plotHeight = bottom - top;
+    const days = [];
+    const dayIndexes = new Map();
+    for (const point of points) {
+      const date = String(point.date || "").slice(0, 10);
+      if (!dayIndexes.has(date)) {
+        dayIndexes.set(date, days.length);
+        days.push({ date, points: [] });
+      }
+      days[dayIndexes.get(date)].points.push(point);
+    }
+    if (!days.length) return;
+
+    const isHK = String(chartStock?.code || "").toLowerCase().startsWith("hk");
+    const morningEnd = isHK ? 12 * 60 : 11 * 60 + 30;
+    const afternoonEnd = isHK ? 16 * 60 : 15 * 60;
+    const sessionFraction = dateTime => {
+      const text = String(dateTime || "");
+      const hour = Number(text.slice(11, 13));
+      const minute = Number(text.slice(14, 16));
+      if (!Number.isFinite(hour) || !Number.isFinite(minute)) return 0;
+      const minutes = hour * 60 + minute;
+      if (minutes <= morningEnd) {
+        return Math.max(0, Math.min(0.5, (minutes - 570) / (morningEnd - 570) * 0.5));
+      }
+      if (minutes < 780) return 0.5;
+      return 0.5 + Math.max(0, Math.min(1, (minutes - 780) / (afternoonEnd - 780))) * 0.5;
+    };
+
+    let highest = Math.max(...points.map(point => finite(point.close)));
+    let lowest = Math.min(...points.map(point => finite(point.close)));
+    const padding = Math.max((highest - lowest) * 0.08, highest * 0.002, 0.01);
+    highest += padding;
+    lowest = Math.max(0, lowest - padding);
+    const priceRange = highest - lowest || 1;
+    const y = price => top + (highest - price) / priceRange * plotHeight;
+
+    context.font = "11px " + (getComputedStyle(document.body).fontFamily || "monospace");
+    context.lineWidth = 1;
+    context.textAlign = "left";
+    context.textBaseline = "middle";
+    const latest = points[points.length - 1];
+    const latestY = y(finite(latest.close));
+    for (let line = 0; line <= 4; line += 1) {
+      const lineY = Math.round(top + plotHeight * line / 4) + 0.5;
+      context.strokeStyle = colors.grid;
+      context.beginPath();
+      context.moveTo(left, lineY);
+      context.lineTo(left + plotWidth, lineY);
+      context.stroke();
+      if (Math.abs(lineY - latestY) > 11) {
+        context.fillStyle = colors.text;
+        context.fillText(number(highest - priceRange * line / 4), left + plotWidth + 7, lineY);
+      }
+    }
+
+    context.strokeStyle = colors.separator;
+    for (let index = 1; index < days.length; index += 1) {
+      const separatorX = Math.round(left + plotWidth * index / days.length) + 0.5;
+      context.beginPath();
+      context.moveTo(separatorX, top);
+      context.lineTo(separatorX, bottom);
+      context.stroke();
+    }
+
+    const coords = [];
+    days.forEach((day, dayIndex) => {
+      for (const point of day.points) {
+        const x = left + plotWidth * (dayIndex + sessionFraction(point.date)) / days.length;
+        coords.push({ point, x, y: y(finite(point.close)) });
+      }
+    });
+    chartLayout = { coords, left, plotWidth, top, bottom, width };
+
+    context.fillStyle = colors.text;
+    context.textAlign = "center";
+    for (let index = 0; index < days.length; index += 1) {
+      const centerX = left + plotWidth * (index + 0.5) / days.length;
+      context.fillText(days[index].date.slice(5), centerX, 363);
+    }
+
+    if (coords.length > 1) {
+      context.beginPath();
+      coords.forEach((coord, index) => {
+        if (index === 0) context.moveTo(coord.x, coord.y);
+        else context.lineTo(coord.x, coord.y);
+      });
+      context.save();
+      context.globalAlpha = 0.1;
+      context.lineTo(coords[coords.length - 1].x, bottom);
+      context.lineTo(coords[0].x, bottom);
+      context.closePath();
+      context.fillStyle = colors.accent;
+      context.fill();
+      context.restore();
+
+      context.beginPath();
+      coords.forEach((coord, index) => {
+        if (index === 0) context.moveTo(coord.x, coord.y);
+        else context.lineTo(coord.x, coord.y);
+      });
+      context.strokeStyle = colors.accent;
+      context.lineWidth = 2;
+      context.lineJoin = "round";
+      context.lineCap = "round";
+      context.stroke();
+    }
+
+    const last = coords[coords.length - 1];
+    context.beginPath();
+    context.arc(last.x, last.y, 4, 0, Math.PI * 2);
+    context.fillStyle = colors.accent;
+    context.fill();
+    context.lineWidth = 2;
+    context.strokeStyle = colors.surface;
+    context.stroke();
+
+    context.font = "600 11px " + (getComputedStyle(document.body).fontFamily || "monospace");
+    context.textAlign = "left";
+    context.textBaseline = "middle";
+    context.fillStyle = colors.strongText;
+    context.fillText(number(finite(latest.close)), left + plotWidth + 7, latestY);
+
+    const hovered = chartHoverIndex !== null ? coords[chartHoverIndex] : null;
+    const tooltip = byId("chartTooltip");
+    if (hovered) {
+      context.strokeStyle = colors.text;
+      context.globalAlpha = 0.45;
+      context.lineWidth = 1;
+      context.beginPath();
+      context.moveTo(Math.round(hovered.x) + 0.5, top);
+      context.lineTo(Math.round(hovered.x) + 0.5, bottom);
+      context.stroke();
+      context.globalAlpha = 1;
+      context.beginPath();
+      context.arc(hovered.x, hovered.y, 4, 0, Math.PI * 2);
+      context.fillStyle = colors.accent;
+      context.fill();
+      context.lineWidth = 2;
+      context.strokeStyle = colors.surface;
+      context.stroke();
+
+      tooltip.textContent = `${hovered.point.date}  ${number(finite(hovered.point.close))}`;
+      tooltip.hidden = false;
+      const tooltipWidth = tooltip.offsetWidth;
+      const tooltipHeight = tooltip.offsetHeight;
+      let tooltipX = hovered.x + 12;
+      if (tooltipX + tooltipWidth > width - 4) tooltipX = hovered.x - tooltipWidth - 12;
+      tooltipX = Math.max(4, Math.min(width - tooltipWidth - 4, tooltipX));
+      let tooltipY = hovered.y - tooltipHeight - 10;
+      if (tooltipY < 4) tooltipY = hovered.y + 12;
+      tooltipY = Math.max(4, Math.min(390 - tooltipHeight - 4, tooltipY));
+      tooltip.style.left = `${tooltipX}px`;
+      tooltip.style.top = `${tooltipY}px`;
+    } else {
+      tooltip.hidden = true;
+    }
+
+    const shown = hovered ? hovered.point : latest;
+    byId("chartOhlc").textContent = `${shown.date}  ${t("价")} ${number(finite(shown.close))}`;
+    byId("chartMeta").textContent = t("近 {count} 个交易日 · 分钟价格").replace("{count}", days.length);
+    const canvas = byId("klineCanvas");
+    canvas.setAttribute("aria-label", `${chartStock?.name || chartStock?.code || ""} ${t("股票 5 日价格趋势图")} ${chartPeriodLabel()}`);
+    updateChartSelection();
+  }
+
+  function requestChart() {
+    if (!chartStock) return;
+    chartPoints = [];
+    chartHoverIndex = null;
+    chartLayout = null;
+    byId("chartTooltip").hidden = true;
+    byId("chartOhlc").textContent = "";
+    byId("chartMeta").textContent = chartPeriod === "5day" ? t("近 5 个交易日 · 分钟价格") : "MA5 / MA10 / MA20";
+    updateChartSelection();
+    setChartBusy(true);
+    const requestId = ++chartRequestId;
+    clientLog(`chart-request market=${chartStock.code.startsWith("hk") ? "hk" : "a"} period=${chartPeriod}`);
+    if (!send("kline", { code: chartStock.code, requestId, period: chartPeriod })) {
+      setChartBusy(false);
+      showChartStatus("请求发送失败", true);
+    }
+  }
+
+  function openChart(stock) {
+    byId("editorModal").hidden = true;
+    byId("deleteModal").hidden = true;
+    editing = null;
+    deleting = null;
+    chartStock = { ...stock };
+    chartPoints = [];
+    chartPeriod = "day";
+    chartVisibleCount = 60;
+    chartHoverIndex = null;
+    chartLayout = null;
+    byId("chartTooltip").hidden = true;
+    byId("chartTitle").textContent = stock.name || t("K 线");
+    byId("chartSubtitle").textContent = stock.code;
+    byId("chartOhlc").textContent = "";
+    byId("chartMeta").textContent = "MA5 / MA10 / MA20";
+    byId("chartModal").hidden = false;
+    byId("closeChart").focus();
+    requestChart();
   }
 
   function openEditor(stock) {
@@ -937,8 +1586,13 @@
     byId("editorModal").hidden = true;
     byId("deleteModal").hidden = true;
     byId("wechatModal").hidden = true;
+    byId("chartModal").hidden = true;
     editing = null;
     deleting = null;
+    chartStock = null;
+    chartPoints = [];
+    setChartBusy(false);
+    showChartStatus("");
     showEditorError("");
     showWechatError("");
   }
@@ -946,6 +1600,73 @@
   byId("add").addEventListener("click", () => openEditor(null));
   byId("cancelEdit").addEventListener("click", closeModals);
   byId("cancelDelete").addEventListener("click", closeModals);
+  byId("closeChart").addEventListener("click", closeModals);
+  for (const tab of document.querySelectorAll(".market-tab")) {
+    tab.addEventListener("click", () => setActiveMarket(tab.dataset.market));
+    tab.addEventListener("keydown", event => {
+      if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
+      event.preventDefault();
+      const next = event.key === "Home" ? "a" : event.key === "End" ? "hk" : activeMarket === "a" ? "hk" : "a";
+      setActiveMarket(next, true);
+    });
+  }
+  for (const button of document.querySelectorAll(".chart-period")) {
+    button.addEventListener("click", () => {
+      if (!chartStock) return;
+      chartPeriod = button.dataset.period;
+      requestChart();
+    });
+  }
+  for (const button of document.querySelectorAll(".chart-range")) {
+    button.addEventListener("click", () => {
+      chartVisibleCount = Number(button.dataset.count) || 60;
+      drawChart();
+    });
+  }
+
+  function clearChartHover() {
+    const hadHover = chartHoverIndex !== null;
+    chartHoverIndex = null;
+    byId("chartTooltip").hidden = true;
+    if (hadHover && chartPeriod === "5day" && chartPoints.length) drawChart();
+  }
+
+  const chartCanvas = byId("klineCanvas");
+  chartCanvas.addEventListener("pointermove", event => {
+    if (chartPeriod !== "5day" || !chartLayout || !chartLayout.coords.length) return;
+    const rect = chartCanvas.getBoundingClientRect();
+    const pointerX = event.clientX - rect.left;
+    let nearestIndex = 0;
+    let nearestDistance = Infinity;
+    chartLayout.coords.forEach((coord, index) => {
+      const distance = Math.abs(coord.x - pointerX);
+      if (distance < nearestDistance) {
+        nearestDistance = distance;
+        nearestIndex = index;
+      }
+    });
+    if (nearestIndex !== chartHoverIndex) {
+      chartHoverIndex = nearestIndex;
+      drawChart();
+    }
+  });
+  chartCanvas.addEventListener("pointerleave", clearChartHover);
+  chartCanvas.addEventListener("blur", clearChartHover);
+  chartCanvas.addEventListener("keydown", event => {
+    if (chartPeriod !== "5day" || !chartPoints.length) return;
+    if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+      event.preventDefault();
+      const current = chartHoverIndex === null ? chartPoints.length - 1 : chartHoverIndex;
+      const next = Math.max(0, Math.min(chartPoints.length - 1, current + (event.key === "ArrowRight" ? 1 : -1)));
+      if (next !== chartHoverIndex) {
+        chartHoverIndex = next;
+        drawChart();
+      }
+    } else if (event.key === "Escape") {
+      event.stopPropagation();
+      clearChartHover();
+    }
+  });
   byId("wechatSettings").addEventListener("click", openWechat);
   byId("cancelWechat").addEventListener("click", closeModals);
   byId("saveWechat").addEventListener("click", () => runWechatAction("settings"));
@@ -1028,6 +1749,20 @@
     }
   });
 
+  rows.addEventListener("dblclick", event => {
+    const row = event.target.closest("tr[data-id]");
+    const stock = stocks.find(item => item.id === row?.dataset.id);
+    if (stock) openChart(stock);
+  });
+  rows.addEventListener("keydown", event => {
+    if (event.key !== "Enter" || !event.target.matches("tr[data-id]")) return;
+    const stock = stocks.find(item => item.id === event.target.dataset.id);
+    if (stock) {
+      event.preventDefault();
+      openChart(stock);
+    }
+  });
+
   byId("confirmDelete").addEventListener("click", () => {
     if (!deleting) return;
     if (!send("delete", { id: deleting.id })) return;
@@ -1065,16 +1800,35 @@
       showStatus("插件返回了无法识别的数据", true);
       return;
     }
+    if (message.op === "kline") {
+      if (message.requestId !== chartRequestId || byId("chartModal").hidden) return;
+      chartPoints = Array.isArray(message.points) ? message.points : [];
+      setChartBusy(false);
+      if (message.error) {
+        showChartStatus(message.error, true);
+        return;
+      }
+      if (!chartPoints.length) {
+        showChartStatus("未获取到 K 线数据", true);
+        return;
+      }
+      drawChart();
+      return;
+    }
     if (message.op === "error") {
-      const wasSaving = saving;
-      const wasWechatBusy = wechatBusy;
+      const action = typeof message.action === "string" ? message.action : "";
+      const wasSaving = saving && (!action || action === "save");
+      const wasWechatBusy = wechatBusy && (!action || action.startsWith("wechat-"));
+      const wasChartBusy = chartBusy && (!action || action === "kline");
       if (wasSaving) clientLog("save-error-received");
       if (wasWechatBusy) clientLog(`wechat-action-error action=${wechatAction}`);
-      if (saving) setSaving(false);
-      if (wechatBusy) setWechatBusy(false);
-      setBusy(false);
+      if (wasSaving) setSaving(false);
+      if (wasWechatBusy) setWechatBusy(false);
+      if (wasChartBusy) setChartBusy(false);
+      if (!action || action === "refresh") setBusy(false);
       if (wasSaving) showEditorError(message.error || "操作失败");
       if (wasWechatBusy) showWechatError(message.error || "操作失败");
+      if (wasChartBusy) showChartStatus(message.error || "操作失败", true);
       showStatus(message.error || "操作失败", true);
       document.body.removeAttribute("data-loading");
       return;
@@ -1087,6 +1841,9 @@
       clientLog("init-state-received");
     }
     stocks = Array.isArray(message.stocks) ? message.stocks : [];
+    if (Array.isArray(message.markets)) {
+      marketQuotes = new Map(message.markets.filter(quote => quote && typeof quote.code === "string").map(quote => [quote.code.toLowerCase(), quote]));
+    }
     wechatState = message.wechat && typeof message.wechat === "object" ? message.wechat : {};
     language = ["en", "zh-CN", "pinyin"].includes(message.settings?.language) ? message.settings.language : "en";
     if (!resizing) {
@@ -1119,9 +1876,15 @@
     }
     showStatus(message.error || message.message || "", Boolean(message.error));
     document.body.removeAttribute("data-loading");
-    if (firstState) setTimeout(() => refreshQuotes(true), 0);
+    if (firstState) setTimeout(() => refreshQuotes(false), 0);
   }
 
+  setActiveMarket(activeMarket);
+  if (typeof ResizeObserver === "function") {
+    new ResizeObserver(() => drawChart()).observe(byId("klineCanvas").parentElement);
+  } else {
+    window.addEventListener("resize", drawChart);
+  }
   setInterval(() => refreshQuotes(true), REFRESH_INTERVAL_MS);
 
   if (window.openidea && typeof window.openidea.onMessage === "function") {

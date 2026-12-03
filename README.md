@@ -8,6 +8,8 @@ Stock Record is a lightweight watchlist and portfolio tracker for A-shares and H
 
 - **Watchlist management**: Add, edit, and delete stocks listed on the Shanghai, Shenzhen, Beijing, and Hong Kong exchanges.
 - **Tencent quotes**: View current price, change, percentage change, high/low, turnover rate, volume ratio, average price, and quote time.
+- **Market overview**: Switch between A-share and Hong Kong tabs to see live major-index cards above the watchlist.
+- **Multi-period charts**: Double-click any stock row for 1-minute, daily, weekly, or monthly candlesticks with volume and MA5/MA10/MA20 lines, plus a **5-day trend** that plots minute prices over the latest five trading days. Candle charts support 30, 60, or 120 bars. Tencent currently provides 1-minute candles for A-shares only.
 - **Automatic refresh**: Refresh every 10 seconds during trading hours and stop automatic requests outside trading hours.
 - **Position tracking**: Calculate unrealized profit/loss and return from your buy price, share count, and latest quote.
 - **Price alerts**: Receive native OpenIDEA notifications for buy and sell conditions. A persistent condition triggers only once until it clears.
@@ -39,7 +41,9 @@ Stock Record requests only the following capabilities:
 | Capability | Why it is needed |
 | --- | --- |
 | `storage` | Saves stock records, alert preferences, language, column widths, and sorting in local plugin storage. |
-| `net:qt.gtimg.cn` | Retrieves public quotes for the stocks you add through Tencent's HTTPS quote service. |
+| `net:qt.gtimg.cn` | Retrieves public stock and market-index quotes through Tencent's HTTPS quote service. |
+| `net:web.ifzq.gtimg.cn` | Retrieves daily, weekly, and monthly OHLC and volume data for candlestick charts, and minute prices for the five-day trend. |
+| `net:ifzq.gtimg.cn` | Retrieves public 1-minute OHLC and volume data for A-share charts. |
 
 The plugin does not request project-file, editor, clipboard, or process-execution access. Quote requests include your stock codes. Buy prices, share counts, and alert prices are not sent as quote request parameters.
 
@@ -54,7 +58,7 @@ The plugin does not request project-file, editor, clipboard, or process-executio
 4. Save the record and click **Refresh Quotes**, or enable automatic refresh.
 5. To calculate unrealized P/L, enter a buy price and share count and select **Currently Held**.
 
-Click a sortable column header to change its sort order. Drag the right edge of a header to resize the column.
+Click a sortable column header to change its sort order. Drag the right edge of a header to resize the column. Use the **A-shares / Hong Kong** tabs above the table to switch index overviews, and double-click a stock row to open its chart. Select **1m K / Daily K / Weekly K / Monthly K / 5D**. Candle charts offer a 30/60/120-bar range; the 5-day trend instead shows the latest five trading days at minute resolution, with session dividers and hover or keyboard inspection.
 
 ## Language
 
@@ -73,7 +77,7 @@ Trading hours are evaluated in the Asia/Shanghai time zone on weekdays:
 | A-shares (Shanghai, Shenzhen, Beijing) | 09:30–11:30 | 13:00–15:00 |
 | Hong Kong stocks | 09:30–12:00 | 13:00–16:00 |
 
-- When **Auto-refresh every 10s during trading hours** is enabled, requests run only while at least one market in your list is open.
+- When **Auto-refresh every 10s during trading hours** is enabled, stocks and both market-index tabs refresh whenever either market is open, including when the watchlist is empty.
 - Automatic refresh does not run on weekends. Public holidays and unscheduled market closures are not currently detected.
 - Manual refresh is available at any time.
 - The tool-window page drives automatic refresh. If the IDE unloads that page, it does not continue requesting quotes in the background.
@@ -103,19 +107,25 @@ cargo test
 # Build the WebAssembly component and validate the manifest
 openidea-plugin build
 
+# Required: stage the newly built component before packaging.
+# Do not package a stale dist/plugin.wasm from an earlier release.
+mkdir -p dist
+cp target/wasm32-wasip2/release/openidea_stock_record.wasm dist/plugin.wasm
+cmp target/wasm32-wasip2/release/openidea_stock_record.wasm dist/plugin.wasm
+
 # Local testing: create an unsigned package
 openidea-plugin pack . \
-  --out dist/handlos23.stock-record-1.0.0.oiplugin
+  --out dist/handlos23.stock-record-1.0.1.oiplugin
 
 # Release: sign with a publisher key stored outside the source tree
 openidea-plugin pack . \
   --key /path/to/handlos23.key \
   --publisher handlos23 \
-  --out dist/handlos23.stock-record-1.0.0.oiplugin
+  --out dist/handlos23.stock-record-1.0.1.oiplugin
 
 # Validate the package and calculate its release SHA-256
-openidea-plugin check dist/handlos23.stock-record-1.0.0.oiplugin
-sha256sum dist/handlos23.stock-record-1.0.0.oiplugin
+openidea-plugin check dist/handlos23.stock-record-1.0.1.oiplugin
+sha256sum dist/handlos23.stock-record-1.0.1.oiplugin
 ```
 
 Never commit publisher private keys. Community marketplace publication also requires a public source repository, an open-source license, and a signed package attached to a Release. See the [official marketplace guide](https://openidea.sh/en/plugins/publishing/marketplace.md) for the submission process.

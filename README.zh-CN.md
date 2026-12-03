@@ -8,6 +8,8 @@ Stock Record 是一款轻量的自选股与持仓记录工具，让你在 OpenID
 
 - **自选股管理**：添加、编辑和删除股票记录，支持上交所、深交所、北交所及港股代码。
 - **腾讯行情**：展示现价、涨跌、涨幅、最高/最低、换手率、量比、均价和行情时间。
+- **大盘概览**：通过 A 股、港股页签查看对应主要指数的实时行情卡片。
+- **多周期图表**：双击股票行打开分 K（1 分钟）、日 K、周 K、月 K，以及独立的 **5 日图**；K 线图包含成交量和 MA5/MA10/MA20 均线，支持 30/60/120 根显示范围。5 日图按分钟价格绘制近 5 个交易日的趋势。腾讯 1 分钟 K 线目前仅支持 A 股。
 - **交易时段自动刷新**：盘中每 10 秒刷新一次，非交易时段停止自动请求。
 - **持仓盈亏**：根据买入价、持仓数量和最新行情计算浮动盈亏及收益率。
 - **到价通知**：通过 OpenIDEA 原生通知提示买入或卖出条件，同一持续条件只通知一次。
@@ -39,7 +41,9 @@ Stock Record 仅申请以下权限：
 | 权限 | 用途 |
 | --- | --- |
 | `storage` | 在本机插件存储中保存股票记录、提醒设置、语言、列宽和排序方式。 |
-| `net:qt.gtimg.cn` | 通过 HTTPS 请求腾讯行情接口，获取已添加股票的公开行情数据。 |
+| `net:qt.gtimg.cn` | 通过 HTTPS 请求腾讯行情接口，获取自选股和大盘指数的公开行情数据。 |
+| `net:web.ifzq.gtimg.cn` | 打开图表时，获取公开的日 K、周 K、月 K 与成交量数据，以及 5 日图所需的近 5 个交易日分钟价格。 |
+| `net:ifzq.gtimg.cn` | 获取 A 股图表的公开 1 分钟 K 线与成交量数据。 |
 
 插件不申请项目文件、编辑器、剪贴板或进程执行权限。行情请求会包含你添加的股票代码；持仓成本、数量和提醒价不会作为行情请求参数发送。
 
@@ -54,7 +58,7 @@ Stock Record 仅申请以下权限：
 4. 保存后点击 **刷新行情**，或开启自动刷新。
 5. 需要计算浮动盈亏时，请填写买入价和持仓数量，并勾选 **当前持有**。
 
-点击可排序的表头可以切换排序方向；拖动表头右边缘可以调整列宽。
+点击可排序的表头可以切换排序方向；拖动表头右边缘可以调整列宽。通过表格上方的 **A 股 / 港股** 页签切换指数概览，双击股票行任意位置可打开图表。图表支持 **分 K / 日 K / 周 K / 月 K / 5 日**；K 线可选择 30/60/120 根显示范围，5 日图则展示近 5 个交易日的分钟价格趋势，并提供交易日分隔线、鼠标悬停和键盘查看。
 
 ## 语言设置
 
@@ -73,7 +77,7 @@ Stock Record 仅申请以下权限：
 | A 股（沪深北） | 09:30–11:30 | 13:00–15:00 |
 | 港股 | 09:30–12:00 | 13:00–16:00 |
 
-- 开启 **交易时段每 10 秒自动刷新** 后，仅当列表中存在处于交易时段的市场时发起请求。
+- 开启 **交易时段每 10 秒自动刷新** 后，只要 A 股或港股任一市场处于交易时段，就会刷新自选股和两个指数页签；自选股为空时也会刷新指数。
 - 周末不自动刷新；当前版本不判断法定节假日和临时休市。
 - 手动刷新不受交易时段限制。
 - 自动刷新由工具窗口页面触发；页面被 IDE 卸载时不会继续在后台请求行情。
@@ -100,18 +104,24 @@ Stock Record 仅申请以下权限：
 cargo test
 openidea-plugin build
 
+# 必须先把本次新编译的 WASM 放入 dist，再执行打包。
+# 不要直接使用旧版本遗留的 dist/plugin.wasm。
+mkdir -p dist
+cp target/wasm32-wasip2/release/openidea_stock_record.wasm dist/plugin.wasm
+cmp target/wasm32-wasip2/release/openidea_stock_record.wasm dist/plugin.wasm
+
 # 本地测试：生成未签名安装包
 openidea-plugin pack . \
-  --out dist/handlos23.stock-record-1.0.0.oiplugin
+  --out dist/handlos23.stock-record-1.0.1.oiplugin
 
 # 发布版本：私钥应保存在源码目录之外
 openidea-plugin pack . \
   --key /path/to/handlos23.key \
   --publisher handlos23 \
-  --out dist/handlos23.stock-record-1.0.0.oiplugin
+  --out dist/handlos23.stock-record-1.0.1.oiplugin
 
-openidea-plugin check dist/handlos23.stock-record-1.0.0.oiplugin
-sha256sum dist/handlos23.stock-record-1.0.0.oiplugin
+openidea-plugin check dist/handlos23.stock-record-1.0.1.oiplugin
+sha256sum dist/handlos23.stock-record-1.0.1.oiplugin
 ```
 
 不要将发布者私钥提交到源码仓库。社区插件市场还要求公开源码仓库、开源许可证，以及附加到 Release 的签名安装包；实际上架流程见[官方市场发布文档](https://openidea.sh/zh/plugins/publishing/marketplace.md)。
